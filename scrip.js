@@ -218,3 +218,83 @@ box.addEventListener("click",function(e){
 });
 pr.addEventListener("click",function(e){var b=e.target.closest("[data-x]");if(!b)return;if(b.dataset.x==="doprint")window.print();else if(b.dataset.x==="back"){document.body.classList.remove("x-printing");pr.innerHTML=""}});
 })();
+/* ===== QOʻSHIMCHA 2: Plus boʻlimi (yuqoridagi kodga tegilmagan) ===== */
+(function(){
+var KEY="kiyim-magazin-v1",PK="kiyim-magazin-pin",GK="kiyim-magazin-maqsad",BK="kiyim-magazin-zaxira",DAY=864e5;
+function ls(k){try{return localStorage.getItem(k)||""}catch(e){return""}}
+function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function hp(s){var h=5381;s="kiyim"+s;for(var i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return String(h)}
+(function(){
+  if(!ls(PK))return;
+  var o=document.createElement("div");o.id="x-lock";
+  o.innerHTML='<div class="x-lk"><div style="font-size:2.2rem">🔒</div><b>Kiyim Magazin</b><input id="x-pi" type="password" inputmode="numeric" maxlength="8" placeholder="Parol"><div id="x-pe" class="m"></div><button class="p" id="x-po">Ochish</button></div>';
+  document.body.appendChild(o);
+  var pi=document.getElementById("x-pi"),pe=document.getElementById("x-pe");
+  function go(){if(hp(pi.value)===ls(PK))o.remove();else{pe.textContent="Parol notoʻgʻri";pi.value=""}}
+  document.getElementById("x-po").onclick=go;pi.onkeydown=function(e){if(e.key==="Enter")go()};pi.focus();
+})();
+var nv=document.getElementById("nv"),v=document.getElementById("v"),box=document.getElementById("x-plus");
+var btn=nv&&nv.querySelector('[data-t="x-plus"]');
+if(!nv||!v||!box||!btn)return;
+var D=null;
+function load(){var d=null;try{d=JSON.parse(ls(KEY))}catch(e){}d=d||{};return{p:d.p||[],sales:d.sales||[],buys:d.buys||[],exp:d.exp||[],debts:d.debts||[]}}
+function f(n){return Math.round(n).toLocaleString("ru-RU")}
+function p2(n){return("0"+n).slice(-2)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function dk(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function left(d){return d.a-d.pays.reduce(function(s,x){return s+x.a},0)}
+function dueN(d){return Math.round((new Date(d.due+"T00:00:00")-new Date(dk(Date.now())+"T00:00:00"))/DAY)}
+function tel(p){var d=String(p||"").replace(/\D/g,"");if(d.length===9)d="998"+d;return d?"+"+d:""}
+function num(id){var e=document.getElementById(id);return e?+e.value||0:0}
+function badge(){
+  var n=load().debts.filter(function(d){return left(d)>0&&d.due&&dueN(d)<=0}).length,b=btn.querySelector(".x-bd");
+  if(b)b.remove();if(n){b=document.createElement("span");b.className="x-bd";b.textContent=n;btn.appendChild(b)}
+}
+function render(){
+  D=load();var now=Date.now(),td=dk(now),h="";
+  var goal=+ls(GK)||0,today=0;D.sales.forEach(function(s){if(dk(s.t)===td)today+=s.q*s.s});
+  var pc=goal?Math.min(100,today/goal*100):0;
+  h+='<div class="c"><h3>🎯 Kunlik savdo maqsadi</h3>'+(goal?'<div class="row"><span>Bugun</span><b>'+f(today)+' / '+f(goal)+'</b></div><div class="bar"><i style="width:'+pc+'%"></i></div><div class="m">'+(today>=goal?"Maqsad bajarildi! 🎉":"Yana "+f(goal-today)+" soʻm qoldi ("+Math.round(pc)+"%)")+'</div>':'<div class="m">Maqsad belgilanmagan</div>')+'<div class="r"><input id="y-g" type="number" inputmode="decimal" placeholder="Kunlik maqsad (soʻm)" value="'+(goal||"")+'"><button class="p" data-y="goal">Saqlash</button></div></div>';
+  var w0=0,w1=0,g0=0,g1=0;
+  D.sales.forEach(function(s){var a=s.q*s.s,g=s.q*(s.s-s.c);if(s.t>=now-7*DAY){w0+=a;g0+=g}else if(s.t>=now-14*DAY){w1+=a;g1+=g}});
+  var ch=function(a,b){return b?Math.round((a-b)/b*100):(a?100:0)};
+  h+='<div class="c"><h3>📊 Hafta taqqoslash</h3><div class="row"><span>Shu hafta (7 kun)</span><b>'+f(w0)+'</b></div><div class="row"><span>Oʻtgan hafta</span><b>'+f(w1)+'</b></div><div class="row"><span>Savdo</span><b class="'+(w0>=w1?"ok":"bad")+'">'+(w0>=w1?"▲ +":"▼ ")+ch(w0,w1)+'%</b></div><div class="row"><span>Foyda: '+f(g0)+' / '+f(g1)+'</span><b class="'+(g0>=g1?"ok":"bad")+'">'+(g0>=g1?"▲ +":"▼ ")+ch(g0,g1)+'%</b></div></div>';
+  var soon=D.debts.filter(function(d){return left(d)>0&&d.due&&d.due<=dk(now+3*DAY)}).sort(function(a,b){return a.due<b.due?-1:1});
+  h+='<div class="c"><h3>🔔 Qarz muddati yaqin (3 kun)</h3>'+(soon.map(function(d){var n=dueN(d);return'<div class="row"><span><b>'+esc(d.fn+" "+d.ln)+'</b><br><span class="m">'+esc(d.ph||"")+'</span></span><span style="text-align:right"><b class="bad">'+f(left(d))+'</b><br><span class="m">'+(n<0?'<span class="bad">'+(-n)+' kun oʻtdi</span>':n===0?'<span class="warn">bugun</span>':n+" kundan keyin")+'</span></span></div>'}).join("")||'<div class="m">Yaqin muddatli qarz yoʻq ✓</div>')+'</div>';
+  var gp={};D.debts.forEach(function(d){var l=left(d);if(l<=0)return;var k=(d.ph||"").replace(/\D/g,"")||(d.fn+" "+d.ln).toLowerCase();var o=gp[k]||(gp[k]={n:(d.fn+" "+d.ln).trim(),ph:d.ph||"",l:0,late:0});o.l+=l;if(d.due&&d.due<td)o.late=1});
+  var gk=Object.keys(gp).sort(function(a,b){return gp[b].l-gp[a].l});
+  h+='<div class="c"><h3>👥 Qarzdor mijozlar</h3>'+(gk.map(function(k){var o=gp[k],t=tel(o.ph),msg="Assalomu alaykum, "+o.n+"! Doʻkonimizdan "+f(o.l)+" soʻm qarzingiz bor. Iltimos, toʻlab qoʻying. Rahmat!";return'<div class="row"><span><b>'+esc(o.n)+'</b>'+(o.late?' <span class="bad m">muddati oʻtgan</span>':'')+'<br><span class="m">'+esc(o.ph||"telefon yoʻq")+'</span></span><span style="text-align:right"><b class="bad">'+f(o.l)+'</b><br>'+(t?'<a class="x-a" href="tel:'+t+'">📞</a> <a class="x-a" href="sms:'+t+'?&body='+encodeURIComponent(msg)+'">💬</a>':'')+'</span></div>'}).join("")||'<div class="m">Qarzdor yoʻq 🎉</div>')+'</div>';
+  var last={};D.sales.forEach(function(s){if(s.pid!=null&&(!last[s.pid]||s.t>last[s.pid]))last[s.pid]=s.t});
+  var dead=D.p.filter(function(p){return p.q>0&&(!last[p.id]||last[p.id]<now-30*DAY)}).sort(function(a,b){return b.q*b.c-a.q*a.c}),dv=0;
+  dead.forEach(function(p){dv+=p.q*p.c});
+  h+='<div class="c"><h3>🧊 Sotilmayotgan tovarlar (30 kun)</h3><div class="row"><span>Qotib qolgan kapital</span><b class="'+(dv?"warn":"ok")+'">'+f(dv)+' soʻm</b></div>'+(dead.slice(0,8).map(function(p){return'<div class="row"><span>'+esc(p.n+(p.sz?" · "+p.sz:"")+(p.cl?" · "+p.cl:""))+'</span><span class="m">'+p.q+' ta · '+f(p.q*p.c)+'</span></div>'}).join("")||'<div class="m">Hamma tovar aylanmoqda ✓</div>')+'<div class="m">Bularga chegirma qilishni oʻylab koʻring.</div></div>';
+  h+='<div class="c"><h3>🧮 Qaytim kalkulyatori</h3><div class="r"><input id="y-b" type="number" inputmode="decimal" placeholder="Jami summa"><input id="y-q" type="number" inputmode="decimal" placeholder="Mijoz bergan"></div><div id="y-o0" class="row" style="margin-top:8px"><span>Qaytim</span><b>0</b></div></div>';
+  h+='<div class="c"><h3>💲 Narx kalkulyatori</h3><div class="r"><input id="y-c" type="number" inputmode="decimal" placeholder="Tannarx"><input id="y-m" type="number" inputmode="decimal" placeholder="Marja % (masalan 60)"></div><div id="y-o1" class="row" style="margin-top:8px"><span>Sotuv narxi</span><b>0</b></div><div class="r"><input id="y-p" type="number" inputmode="decimal" placeholder="Hozirgi narx"><input id="y-d" type="number" inputmode="decimal" placeholder="Chegirma %"></div><div id="y-o2" class="row" style="margin-top:8px"><span>Chegirmadan keyin</span><b>0</b></div></div>';
+  var bk=+ls(BK),days=bk?Math.floor((now-bk)/DAY):-1;
+  h+='<div class="c"><h3>💾 Zaxira nusxa (fayl)</h3><div class="m">'+(bk?"Oxirgi zaxira: "+(days<=0?"bugun":days+" kun oldin"):"Hali zaxira olinmagan")+(days>=7?' — <span class="bad">eskirgan, yangilang</span>':"")+'</div><div class="r"><button class="p" data-y="bk">Yuklab olish (.json)</button></div><div class="m" style="margin-top:8px">Tiklash uchun zaxira faylini tanlang:</div><input id="y-f" type="file" accept=".json,application/json"><div id="y-fm" class="m"></div></div>';
+  h+='<div class="c"><h3>🔒 Parol (PIN)</h3><div class="m">Holati: '+(ls(PK)?"yoqilgan ✓":"oʻchiq")+'. Sahifa ochilganda parol soʻraydi.</div><div class="r"><input id="y-np" type="password" inputmode="numeric" maxlength="8" placeholder="Yangi parol (4–8 raqam)"><button class="p" data-y="pinset">Oʻrnatish</button>'+(ls(PK)?'<button class="o" data-y="pinoff">Oʻchirish</button>':"")+'</div><div id="y-pm" class="m">Parol faqat ekranni yashiradi, maʼlumot brauzerda saqlanadi.</div></div>';
+  box.innerHTML=h;badge();
+}
+function c0(){var b=num("y-b"),g=num("y-q"),d=g-b;document.getElementById("y-o0").innerHTML=!g?"<span>Qaytim</span><b>0</b>":d>=0?'<span>Qaytim</span><b class="ok">'+f(d)+" soʻm</b>":'<span>Yetmaydi</span><b class="bad">'+f(-d)+" soʻm</b>"}
+function c1(){var p=num("y-c")*(1+num("y-m")/100);document.getElementById("y-o1").innerHTML="<span>Sotuv narxi</span><b>"+f(p)+' <span class="m">(≈ '+f(Math.ceil(p/1000)*1000)+")</span></b>"}
+function c2(){var c=num("y-c"),a=num("y-p")*(1-num("y-d")/100),r=a-c;document.getElementById("y-o2").innerHTML="<span>Chegirmadan keyin</span><b>"+f(a)+(c?' <span class="'+(r>=0?"ok":"bad")+'">('+(r>=0?"foyda ":"zarar ")+f(Math.abs(r))+")</span>":"")+"</b>"}
+function show(){[].forEach.call(nv.children,function(b){b.classList.toggle("on",b===btn)});v.style.display="none";box.hidden=false;render();window.scrollTo(0,0)}
+function hide(){box.hidden=true;v.style.display="";btn.classList.remove("on");badge()}
+nv.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b===btn){e.stopPropagation();show()}else hide()},true);
+box.addEventListener("input",function(e){var i=e.target.id;if(i==="y-b"||i==="y-q")c0();else if(i==="y-c"){c1();c2()}else if(i==="y-m")c1();else if(i==="y-p"||i==="y-d")c2()});
+box.addEventListener("change",function(e){
+  if(e.target.id!=="y-f"||!e.target.files[0])return;
+  var m=document.getElementById("y-fm"),r=new FileReader();
+  r.onload=function(){try{var o=JSON.parse(r.result);if(o&&o.p&&o.sales){ss(KEY,JSON.stringify(o));m.textContent="Tiklandi ✓ Sahifa yangilanmoqda…";setTimeout(function(){location.reload()},600)}else m.textContent="Fayl notoʻgʻri"}catch(er){m.textContent="Fayl notoʻgʻri"}};
+  r.readAsText(e.target.files[0]);
+});
+box.addEventListener("click",function(e){
+  var b=e.target.closest("[data-y]");if(!b)return;var a=b.dataset.y;
+  if(a==="goal"){ss(GK,String(num("y-g")));render()}
+  else if(a==="bk"){try{var l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(load())],{type:"application/json"}));l.download="kiyim-magazin-zaxira-"+dk(Date.now())+".json";document.body.appendChild(l);l.click();l.remove()}catch(er){}ss(BK,String(Date.now()));render()}
+  else if(a==="pinset"){var p=document.getElementById("y-np").value;if(!/^\d{4,8}$/.test(p)){document.getElementById("y-pm").textContent="4–8 ta raqam kiriting";return}ss(PK,hp(p));render()}
+  else if(a==="pinoff"){try{localStorage.removeItem(PK)}catch(er){}render()}
+});
+document.addEventListener("click",function(){setTimeout(badge,60)});
+badge();
+})();
