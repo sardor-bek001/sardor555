@@ -298,3 +298,190 @@ box.addEventListener("click",function(e){
 document.addEventListener("click",function(){setTimeout(badge,60)});
 badge();
 })();
+/* ===== QOʻSHIMCHA 4: Kassa va roʻyxatlar (yuqoridagi kodga tegilmagan) ===== */
+(function(){
+var KEY="kiyim-magazin-v1",KS="kiyim-magazin-kassa",DAY=864e5;
+var MN=["Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentyabr","Oktyabr","Noyabr","Dekabr"];
+var D=null,msel="";
+function ls(k){try{return localStorage.getItem(k)||""}catch(e){return""}}
+function load(){var d=null;try{d=JSON.parse(ls(KEY))}catch(e){}d=d||{};return{p:d.p||[],sales:d.sales||[],buys:d.buys||[],exp:d.exp||[],debts:d.debts||[]}}
+function kl(){var a=[];try{a=JSON.parse(ls(KS))||[]}catch(e){}return a}
+function f(n){return Math.round(n).toLocaleString("ru-RU")}
+function p2(n){return("0"+n).slice(-2)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function dk(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function left(d){return d.a-(d.pays||[]).reduce(function(s,x){return s+x.a},0)}
+function num(id){var e=document.getElementById(id);return e&&e.value!==""?+e.value:NaN}
+var fab=document.createElement("button");fab.id="z4-fab";fab.type="button";fab.textContent="🧰";fab.setAttribute("aria-label","Kassa va roʻyxatlar");
+var ov=document.createElement("div");ov.id="z4-ov";
+var pn=document.createElement("div");pn.id="z4-pn";ov.appendChild(pn);
+document.body.appendChild(fab);document.body.appendChild(ov);
+function exp0(){
+  var td=dk(Date.now()),c=0,k=0,n=0,pay=0,ex=0;
+  D.sales.forEach(function(s){if(dk(s.t)!==td)return;var a=s.q*s.s;if(s.pay==="karta")k+=a;else if(s.pay==="nasiya"||s.nas)n+=a;else c+=a});
+  D.debts.forEach(function(d){(d.pays||[]).forEach(function(p){if(dk(p.t)===td)pay+=p.a})});
+  D.exp.forEach(function(x){if(dk(x.t)===td)ex+=x.a});
+  return{c:c,k:k,n:n,pay:pay,ex:ex,e:c+pay-ex};
+}
+function debtTxt(){
+  var L=D.debts.filter(function(d){return left(d)>0}).sort(function(a,b){return(a.due||"9").localeCompare(b.due||"9")}),t=0;
+  var s="Qarzdorlar roʻyxati ("+dk(Date.now())+")\n"+L.map(function(d,i){t+=left(d);return(i+1)+". "+(d.fn+" "+d.ln).trim()+(d.ph?" — "+d.ph:"")+" — "+f(left(d))+" soʻm"+(d.due?" (muddat: "+d.due+")":"")}).join("\n");
+  return L.length?s+"\nJami: "+f(t)+" soʻm":"Qarzdor yoʻq";
+}
+function xs(){
+  var o=document.getElementById("z4-xl");if(!o)return;
+  var L=D.exp.filter(function(x){return dk(x.t).slice(0,7)===msel}).sort(function(a,b){return b.t-a.t}),t=0;
+  L.forEach(function(x){t+=x.a});
+  o.innerHTML='<div class="row"><span><b>Jami</b></span><b>'+f(t)+'</b></div>'+(L.map(function(x){return'<div class="row"><span>'+esc(x.n)+' <span class="m">'+dk(x.t)+'</span></span><b>'+f(x.a)+'</b></div>'}).join("")||'<div class="m">Bu oyda xarajat yoʻq</div>');
+}
+function df(){
+  var e=exp0().e,a=num("z4-c"),o=document.getElementById("z4-df");if(!o)return;
+  o.innerHTML=isNaN(a)?'<span>Farq</span><b>—</b>':a===e?'<span>Farq</span><b class="ok">0 ✓</b>':a>e?'<span>Ortiqcha</span><b class="warn">+'+f(a-e)+'</b>':'<span>Kam (yetmayapti)</span><b class="bad">−'+f(e-a)+'</b>';
+}
+function render(){
+  D=load();var now=Date.now(),td=dk(now),x=exp0(),h="",K=kl(),tk=K.filter(function(r){return r.d===td})[0];
+  if(!msel)msel=td.slice(0,7);
+  h+='<div class="z4-h"><h2>🧰 Qoʻshimcha vositalar</h2><button class="o" data-z="x">✕</button></div>';
+  h+='<div class="c"><h3>🧾 Kassani yopish</h3><div class="row"><span>💵 Naqd savdo</span><b>'+f(x.c)+'</b></div><div class="row"><span>📒 Olingan qarz toʻlovlari</span><b>+ '+f(x.pay)+'</b></div><div class="row"><span>💸 Bugungi xarajatlar</span><b>− '+f(x.ex)+'</b></div><div class="row"><span><b>Kassada boʻlishi kerak</b></span><b class="ok">'+f(x.e)+'</b></div><div class="m">Karta: '+f(x.k)+' · Nasiya: '+f(x.n)+' (kassaga kirmaydi)</div><div class="r"><input id="z4-c" type="number" inputmode="decimal" min="0" placeholder="Kassadagi haqiqiy pul" value="'+(tk?tk.a:"")+'"><button class="p" data-z="kassa">Yopish</button></div><div id="z4-df" class="row" style="margin-top:6px"></div><div id="z4-km" class="m">'+(tk?"Bugun yopilgan ✓ (qayta yopsangiz yangilanadi)":"")+'</div>';
+  h+=(K.length?K.slice(-7).reverse().map(function(r){return'<div class="row"><span class="m">'+r.d+'</span><span>'+f(r.a)+' <b class="'+(r.a===r.e?"ok":r.a>r.e?"warn":"bad")+'">('+(r.a===r.e?"0":(r.a>r.e?"+":"−")+f(Math.abs(r.a-r.e)))+')</b></span></div>'}).join(""):"")+'</div>';
+  var tx=debtTxt();
+  h+='<div class="c"><h3>📋 Qarzdorlar roʻyxati</h3><textarea id="z4-t" readonly style="height:120px">'+esc(tx)+'</textarea><div class="r"><button class="p" data-z="copy">Nusxa olish</button><a class="z4-a" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text='+encodeURIComponent(tx)+'">✈️ Telegram</a></div></div>';
+  var opts="";for(var i=0;i<12;i++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);var k=d.getFullYear()+"-"+p2(d.getMonth()+1);opts+='<option value="'+k+'"'+(k===msel?" selected":"")+'>'+MN[d.getMonth()]+" "+d.getFullYear()+'</option>'}
+  h+='<div class="c"><h3>💸 Xarajatlar tarixi</h3><div class="r"><select id="z4-m">'+opts+'</select></div><div id="z4-xl" style="max-height:260px;overflow:auto;margin-top:6px"></div></div>';
+  pn.innerHTML=h;df();xs();
+}
+function open(){render();ov.classList.add("on")}
+function close(){ov.classList.remove("on")}
+fab.addEventListener("click",open);
+ov.addEventListener("click",function(e){if(e.target===ov)close()});
+pn.addEventListener("input",function(e){if(e.target.id==="z4-c")df()});
+pn.addEventListener("change",function(e){if(e.target.id==="z4-m"){msel=e.target.value;xs()}});
+pn.addEventListener("click",function(e){
+  var b=e.target.closest("[data-z]");if(!b)return;var a=b.dataset.z;
+  if(a==="x")close();
+  else if(a==="copy"){var t=document.getElementById("z4-t");t.select();var ok=0;try{ok=document.execCommand("copy")}catch(er){}b.textContent=ok?"Nusxalandi ✓":"Matnni belgilab nusxa oling"}
+  else if(a==="kassa"){
+    var v=num("z4-c"),m=document.getElementById("z4-km");
+    if(isNaN(v)||v<0){m.textContent="Kassadagi pulni kiriting";return}
+    var td=dk(Date.now()),K=kl().filter(function(r){return r.d!==td});
+    K.push({d:td,e:Math.round(exp0().e),a:Math.round(v)});
+    try{localStorage.setItem(KS,JSON.stringify(K.slice(-60)))}catch(er){}
+    render();document.getElementById("z4-km").textContent="Kassa yopildi ✓";
+  }
+});
+})();
+/* ===== QOʻSHIMCHA 5: Tahlil studiyasi (yuqoridagi kodga tegilmagan) ===== */
+(function(){
+var KEY="kiyim-magazin-v1",DAY=864e5;
+var D=null,tab="cal",inv={},sq="",mt=40,bR=0;
+function $(i){return document.getElementById(i)}
+function load(){var d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}d=d||{};return{p:d.p||[],sales:d.sales||[],buys:d.buys||[],exp:d.exp||[],debts:d.debts||[]}}
+function f(n){return Math.round(n).toLocaleString("ru-RU")}
+function p2(n){return("0"+n).slice(-2)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function dk(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function lab(p){return p.n+(p.sz?" · "+p.sz:"")+(p.cl?" · "+p.cl:"")}
+function base(n){return String(n).split(" · ")[0]}
+function short(n){n=Math.round(n);return n>=1e6?(n/1e6).toFixed(1).replace(".0","")+"M":n>=1e3?Math.round(n/1e3)+"k":String(n)}
+function num(id){var e=$(id);return e&&e.value!==""?+e.value:NaN}
+var fab=document.createElement("button");fab.id="z5-fab";fab.type="button";fab.textContent="📈";fab.setAttribute("aria-label","Tahlil studiyasi");
+var ov=document.createElement("div");ov.id="z5-ov";
+var pn=document.createElement("div");pn.id="z5-pn";ov.appendChild(pn);
+document.body.appendChild(fab);document.body.appendChild(ov);
+
+function vCal(){
+  var now=Date.now(),days=[],m={},mx=0,tot=0,cnt=0,best=null,i;
+  D.sales.forEach(function(s){var k=dk(s.t);m[k]=(m[k]||0)+s.q*s.s});
+  for(i=34;i>=0;i--){var k=dk(now-i*DAY),v=m[k]||0,o={k:k,v:v,w:new Date(now-i*DAY).getDay()};days.push(o);if(v>mx)mx=v;tot+=v;if(v>0)cnt++;if(!best||v>best.v)best=o}
+  var pad=(days[0].w+6)%7,h='<h3>📅 Savdo kalendari (35 kun)</h3><div class="z5-cal">'+["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(function(x){return'<div class="z5-hd">'+x+'</div>'}).join("");
+  for(i=0;i<pad;i++)h+="<div></div>";
+  days.forEach(function(d){var bg=d.v?"color-mix(in srgb,var(--acc) "+Math.round(18+d.v/mx*72)+"%,transparent)":"#8882";h+='<div class="z5-d'+(d.k===dk(now)?" z5-td":"")+'" style="background:'+bg+'" title="'+d.k+': '+f(d.v)+'"><span>'+d.k.slice(8)+'</span><b>'+(d.v?short(d.v):"·")+'</b></div>'});
+  h+='</div><div style="margin-top:8px"><div class="row"><span>Jami (35 kun)</span><b>'+f(tot)+'</b></div><div class="row"><span>Savdo boʻlgan kunlar</span><b>'+cnt+' / 35</b></div><div class="row"><span>Oʻrtacha savdo kuni</span><b>'+f(cnt?tot/cnt:0)+'</b></div><div class="row"><span>Eng yaxshi kun</span><b class="ok">'+(best&&best.v?best.k+" · "+f(best.v):"—")+'</b></div></div>';
+  return h;
+}
+function vAbc(){
+  var now=Date.now(),pr={},tot=0;
+  D.sales.forEach(function(s){if(s.t>=now-90*DAY){var g=s.q*(s.s-s.c),k=base(s.n);pr[k]=(pr[k]||0)+g}});
+  var ks=Object.keys(pr).filter(function(k){return pr[k]>0}).sort(function(a,b){return pr[b]-pr[a]});
+  ks.forEach(function(k){tot+=pr[k]});
+  if(!tot)return'<h3>🏅 ABC tahlil</h3><div class="m">Oxirgi 90 kunda foyda beradigan savdo yoʻq.</div>';
+  var cum=0,cls={},na=0;
+  ks.forEach(function(k){var before=cum/tot;cum+=pr[k];var c=before<0.8?"A":before<0.95?"B":"C";cls[k]=c;if(c==="A")na++});
+  return'<h3>🏅 ABC tahlil (90 kun)</h3><div class="m"><b>'+na+' ta</b> tovar jami foydaning taxminan 80% ini beryapti. Shularni hech qachon tugatib qoʻymang.</div><div style="margin-top:6px">'+ks.slice(0,20).map(function(k){return'<div class="row"><span><span class="z5-ch z5-'+cls[k]+'">'+cls[k]+'</span> '+esc(k)+'</span><b class="ok">+'+f(pr[k])+' <span class="m">('+Math.round(pr[k]/tot*100)+'%)</span></b></div>'}).join("")+'</div>'+(ks.length>20?'<div class="m">…va yana '+(ks.length-20)+' ta tovar</div>':"");
+}
+function vBe(){
+  var now=Date.now(),R=0,G=0,E=0;
+  D.sales.forEach(function(s){if(s.t>=now-30*DAY){R+=s.q*s.s;G+=s.q*(s.s-s.c)}});
+  D.exp.forEach(function(x){if(x.t>=now-30*DAY)E+=x.a});
+  bR=R;var mg=R?G/R*100:0;
+  return'<h3>⚖️ Zarar chegarasi (30 kun)</h3><div class="m">Xarajatlarni yopish uchun oyiga qancha savdo kerak?</div><div class="r"><input id="z5-e" type="number" inputmode="decimal" min="0" placeholder="Oylik xarajat" value="'+Math.round(E)+'"><input id="z5-m" type="number" inputmode="decimal" min="0" placeholder="Marja %" value="'+mg.toFixed(1)+'"></div><div id="z5-bo" style="margin-top:8px"></div><div class="m">Oxirgi 30 kundagi haqiqiy savdo: <b>'+f(R)+'</b>. Qiymatlarni oʻzgartirib koʻrishingiz mumkin.</div>';
+}
+function bk(){
+  var o=$("z5-bo");if(!o)return;var e=num("z5-e"),m=num("z5-m");
+  if(!(e>=0)||!(m>0)){o.innerHTML='<div class="m">Xarajat va marjani kiriting</div>';return}
+  var need=e/(m/100),pc=need?Math.min(100,bR/need*100):100,ok=bR>=need;
+  o.innerHTML='<div class="row"><span>Oyiga kerakli savdo</span><b>'+f(need)+'</b></div><div class="row"><span>Kuniga kerak</span><b>'+f(need/30)+'</b></div><div class="bar"><i style="width:'+pc+'%"></i></div><div class="row"><span>'+(ok?"Chegaradan oshdi 🎉":"Yetmayapti")+'</span><b class="'+(ok?"ok":"bad")+'">'+(ok?"+":"−")+f(Math.abs(bR-need))+'</b></div>';
+}
+function vInv(){
+  return'<h3>📦 Sanoq (inventarizatsiya)</h3><div class="m">Javondagi haqiqiy sonni kiriting. Ombor qoldigʻi oʻzgarmaydi, faqat farq koʻrsatiladi.</div><div class="r"><input id="z5-s" type="search" placeholder="Qidirish…" value="'+esc(sq)+'"></div><div id="z5-is" style="margin-top:6px"></div><div class="r"><button class="p" data-z5="copy">Farqlarni nusxalash</button><button class="o" data-z5="reset">Tozalash</button></div><div id="z5-il" style="margin-top:6px"></div>';
+}
+function fd(i){
+  var v=inv[i];if(v===undefined||v==="")return"";var d=+v-D.p[i].q;
+  return d===0?'<span class="ok">✓ toʻgʻri</span>':d<0?'<span class="bad">kam '+(-d)+'</span>':'<span class="warn">ortiq +'+d+'</span>';
+}
+function il(){
+  var o=$("z5-il");if(!o)return;var w=sq.toLowerCase().split(/\s+/).filter(Boolean);
+  var L=D.p.map(function(p,i){return{p:p,i:i}}).filter(function(r){var s=(lab(r.p)+" "+(r.p.cat||"")).toLowerCase();return w.every(function(x){return s.indexOf(x)>-1})}).slice(0,80);
+  o.innerHTML=L.map(function(r){return'<div class="row"><span><b>'+esc(lab(r.p))+'</b><br><span class="m">tizimda: '+r.p.q+' ta</span></span><span style="text-align:right"><input class="z5-in" data-i="'+r.i+'" type="number" inputmode="numeric" min="0" placeholder="sanoq" value="'+(inv[r.i]===undefined?"":esc(inv[r.i]))+'"><div id="z5-f'+r.i+'" class="m">'+fd(r.i)+'</div></span></div>'}).join("")||'<div class="m">Tovar topilmadi</div>';
+}
+function is(){
+  var o=$("z5-is");if(!o)return;var n=0,k=0,u=0,val=0;
+  Object.keys(inv).forEach(function(i){var v=inv[i];if(v===""||v==null||!D.p[i])return;n++;var d=+v-D.p[i].q;if(d<0){k-=d;val+=-d*D.p[i].c}else if(d>0)u+=d});
+  o.innerHTML='<div class="row"><span>Sanalgan variant</span><b>'+n+' / '+D.p.length+'</b></div><div class="row"><span>Kam (dona)</span><b class="bad">'+k+' ta · '+f(val)+' soʻm</b></div><div class="row"><span>Ortiqcha (dona)</span><b class="warn">'+u+' ta</b></div>';
+}
+function vMj(){
+  return'<h3>🏷 Marja nazorati</h3><div class="m">Maqsaddan past marjali tovarlar va tavsiya etilgan narx</div><div class="r"><input id="z5-t" type="number" inputmode="decimal" min="1" max="94" placeholder="Maqsad marja %" value="'+mt+'"></div><div id="z5-ml" style="margin-top:6px"></div>';
+}
+function mj(){
+  var o=$("z5-ml");if(!o)return;var t=num("z5-t");
+  if(!(t>0&&t<95)){o.innerHTML='<div class="m">1–94 oraligʻida kiriting</div>';return}
+  mt=t;
+  var L=D.p.filter(function(p){return p.s>0&&p.c>0&&(p.s-p.c)/p.s*100<t}).sort(function(a,b){return(a.s-a.c)/a.s-(b.s-b.c)/b.s}).slice(0,30);
+  o.innerHTML=L.map(function(p){var mg=Math.round((p.s-p.c)/p.s*100),np=Math.ceil(p.c/(1-t/100)/1000)*1000;return'<div class="row"><span><b>'+esc(lab(p))+'</b><br><span class="m">marja '+mg+'% · hozirgi narx '+f(p.s)+'</span></span><span style="text-align:right"><b class="ok">'+f(np)+'</b><br><span class="m">tavsiya narx</span></span></div>'}).join("")||'<div class="m">Hamma tovar maqsad marjadan yuqori ✓</div>';
+}
+function body(){
+  var b=$("z5-b");if(!b)return;
+  b.innerHTML=({cal:vCal,abc:vAbc,be:vBe,inv:vInv,mj:vMj})[tab]();
+  if(tab==="be")bk();else if(tab==="inv"){il();is()}else if(tab==="mj")mj();
+}
+function render(){
+  D=load();
+  var T=[["cal","📅 Kalendar"],["abc","🏅 ABC"],["be","⚖️ Chegara"],["inv","📦 Sanoq"],["mj","🏷 Marja"]];
+  pn.innerHTML='<div class="z5-h"><h2>📈 Tahlil studiyasi</h2><button class="o" data-z5="x">✕</button></div><div class="r">'+T.map(function(x){return'<button class="'+(tab===x[0]?"p":"o")+'" data-z5="tab" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div><div class="c" id="z5-b"></div>';
+  body();
+}
+function open(){render();ov.classList.add("on")}
+function close(){ov.classList.remove("on")}
+fab.addEventListener("click",open);
+ov.addEventListener("click",function(e){if(e.target===ov)close()});
+pn.addEventListener("input",function(e){
+  var t=e.target,id=t.id;
+  if(id==="z5-e"||id==="z5-m")bk();
+  else if(id==="z5-t")mj();
+  else if(id==="z5-s"){sq=t.value;il()}
+  else if(t.classList.contains("z5-in")){var i=t.dataset.i;inv[i]=t.value;var o=$("z5-f"+i);if(o)o.innerHTML=fd(i);is()}
+});
+pn.addEventListener("click",function(e){
+  var b=e.target.closest("[data-z5]");if(!b)return;var a=b.dataset.z5;
+  if(a==="x")close();
+  else if(a==="tab"){tab=b.dataset.v;render()}
+  else if(a==="reset"){inv={};sq="";render()}
+  else if(a==="copy"){
+    var lines=[];Object.keys(inv).forEach(function(i){var v=inv[i],p=D.p[i];if(v===""||!p)return;var d=+v-p.q;if(d)lines.push("- "+lab(p)+": tizimda "+p.q+", sanoqda "+(+v)+" ("+(d>0?"+":"")+d+")")});
+    var s="Sanoq farqlari ("+dk(Date.now())+")\n"+(lines.join("\n")||"Farq yoʻq"),ta=document.createElement("textarea"),ok=0;
+    ta.value=s;ta.style.cssText="position:fixed;opacity:0;top:0;left:0";document.body.appendChild(ta);ta.select();
+    try{ok=document.execCommand("copy")}catch(er){}ta.remove();
+    b.textContent=ok?"Nusxalandi ✓":"Nusxalab boʻlmadi";
+  }
+});
+})();
